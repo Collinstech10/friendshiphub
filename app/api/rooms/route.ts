@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (name.length < 2) return NextResponse.json({ error: "Room name must be at least 2 characters." }, { status: 400 });
   const { data: room, error } = await supabase.from("rooms").insert({ host_id: user.id, name, access }).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  const { error: memberError } = await supabase.from("room_members").insert({ room_id: room.id, user_id: user.id, role: "host" });
+  const { error: memberError } = await supabase.rpc("join_room", { p_room_id: room.id, p_invite_code: null });
   if (memberError) {
     await supabase.from("rooms").delete().eq("id", room.id);
     return NextResponse.json({ error: memberError.message }, { status: 400 });
