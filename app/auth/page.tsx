@@ -24,7 +24,7 @@ function AuthPageInner() {
   async function sendPasswordReset() {
     if (!email.trim()) { setError("Enter your email address first."); return; }
     setResetBusy(true); setError(""); setNotice("");
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth/reset` });
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${window.location.origin}/auth/reset` });
     if (resetError) setError(resetError.message);
     else setNotice("Password reset link sent. Check your inbox.");
     setResetBusy(false);
@@ -36,12 +36,13 @@ function AuthPageInner() {
     setError("");
     setNotice("");
     try {
+      const normalizedEmail = email.trim().toLowerCase();
       if (mode === "signup") {
         if (!/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
           throw new Error("Username must be 3–24 characters: letters, numbers or underscore.");
         }
         const { data, error: signUpError } = await supabase.auth.signUp({
-          email,
+          email: normalizedEmail,
           password,
           options: {
             data: { display_name: displayName.trim(), username: username.trim().toLowerCase() },
@@ -56,7 +57,7 @@ function AuthPageInner() {
           setNotice("Account created. Check your email to confirm your address, then sign in.");
         }
       } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
         if (signInError) throw signInError;
         router.replace(searchParams.get("next") || "/");
         router.refresh();
@@ -94,7 +95,7 @@ function AuthPageInner() {
               <label className="auth-label">YOUR NAME<div><UserRound size={17}/><input required value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="What should we call you?"/></div></label>
               <label className="auth-label">USERNAME<div><span className="at-sign">@</span><input required minLength={3} maxLength={24} value={username} onChange={e => setUsername(e.target.value)} placeholder="yourname"/></div></label>
             </>}
-            <label className="auth-label">EMAIL ADDRESS<div><Mail size={17}/><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></div></label>
+            <label className="auth-label">EMAIL ADDRESS<div><Mail size={17}/><input required type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></div></label>
             <label className="auth-label">PASSWORD<div><LockKeyhole size={17}/><input required minLength={8} type={showPassword ? "text" : "password"} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters"/><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={16}/> : <Eye size={16}/>}</button></div></label>
             {mode === "signin" && <button type="button" className="forgot-password" onClick={sendPasswordReset} disabled={resetBusy}>{resetBusy ? "Sending reset link…" : "Forgot password?"}</button>}
             {error && <div className="auth-alert error">{error}</div>}
