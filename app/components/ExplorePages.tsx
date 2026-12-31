@@ -7,10 +7,11 @@ type MovieResult = {
   id: number; title: string; description: string; poster: string | null;
   backdrop: string | null; year: string; rating: number | null; genres: string[];
 };
-type OpenFilm = { id: string; title: string; year: string; creator: string; description: string; poster: string; videoUrl: string; sourceUrl: string; licenseUrl: string; license: string };\ntype Props = {
+type OpenFilm = { id: string; title: string; year: string; creator: string; description: string; poster: string; videoUrl: string; sourceUrl: string; licenseUrl: string; license: string };
+type Props = {
   section: "Discover" | "Cinema" | "Games" | "Music" | "Hangouts" | "Premium";
   onCreateRoom: () => void;
-  onSelectMovie: (movie: { id: number; title: string; genre: string; year: string; rating: string; image: string; description: string }) => void;
+  onSelectMovie: (movie: { id: number | string; videoUrl?: string; sourceUrl?: string; title: string; genre: string; year: string; rating: string; image: string; description: string }) => void;
 };
 
 const prompts = [
@@ -26,7 +27,11 @@ export default function ExplorePages({ section, onCreateRoom, onSelectMovie }: P
   const [movieQuery, setMovieQuery] = useState("");
   const [movies, setMovies] = useState<MovieResult[]>([]);
   const [movieLoading, setMovieLoading] = useState(false);
-  const [movieError, setMovieError] = useState("");\n  const [openFilms, setOpenFilms] = useState<OpenFilm[]>([]);\n  const [openLoading, setOpenLoading] = useState(false);\n  const [openError, setOpenError] = useState("");\n  const [openQuery, setOpenQuery] = useState("");
+  const [movieError, setMovieError] = useState("");
+  const [openFilms, setOpenFilms] = useState<OpenFilm[]>([]);
+  const [openLoading, setOpenLoading] = useState(false);
+  const [openError, setOpenError] = useState("");
+  const [openQuery, setOpenQuery] = useState("");
 
   useEffect(() => {
     if (section !== "Discover") return;
@@ -48,8 +53,21 @@ export default function ExplorePages({ section, onCreateRoom, onSelectMovie }: P
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [section, movieQuery]);
 
-  useEffect(() => {\n    if (section !== "Cinema") return;\n    const controller = new AbortController();\n    const timer = window.setTimeout(async () => {\n      setOpenLoading(true); setOpenError("");\n      try { const response = await fetch(`/api/library?q=${encodeURIComponent(openQuery)}`, { signal: controller.signal }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Open-film catalogue unavailable."); setOpenFilms(data.films ?? []); }\n      catch (error) { if (!controller.signal.aborted) setOpenError(error instanceof Error ? error.message : "Could not load films."); }\n      finally { if (!controller.signal.aborted) setOpenLoading(false); }\n    }, openQuery ? 400 : 0);\n    return () => { window.clearTimeout(timer); controller.abort(); };\n  }, [section, openQuery]);\n\n  const configs = {
-    Cinema: { eyebrow: "FREE TO WATCH · OPEN FILM LIBRARY", title: "The classics are calling.", description: "Watch films whose item records declare an open licence, right here with your friends.", icon: Film },\n    Discover: { eyebrow: "THE VYBORA COLLECTION", title: "Find your next favourite.", description: "Explore real movie listings, discover something new and invite your people to watch together.", icon: Film },
+  useEffect(() => {
+    if (section !== "Cinema") return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setOpenLoading(true); setOpenError("");
+      try { const response = await fetch(`/api/library?q=${encodeURIComponent(openQuery)}`, { signal: controller.signal }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Open-film catalogue unavailable."); setOpenFilms(data.films ?? []); }
+      catch (error) { if (!controller.signal.aborted) setOpenError(error instanceof Error ? error.message : "Could not load films."); }
+      finally { if (!controller.signal.aborted) setOpenLoading(false); }
+    }, openQuery ? 400 : 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [section, openQuery]);
+
+  const configs = {
+    Cinema: { eyebrow: "FREE TO WATCH · OPEN FILM LIBRARY", title: "The classics are calling.", description: "Watch films whose item records declare an open licence, right here with your friends.", icon: Film },
+    Discover: { eyebrow: "THE VYBORA COLLECTION", title: "Find your next favourite.", description: "Explore real movie listings, discover something new and invite your people to watch together.", icon: Film },
     Games: { eyebrow: "PLAY TOGETHER", title: "A little friendly chaos.", description: "Turn an ordinary hangout into a night your group will keep talking about.", icon: Gamepad2 },
     Music: { eyebrow: "SOUNDTRACK YOUR MOMENT", title: "One vibe. Your people.", description: "Find tracks and artists for the soundtrack to your next shared moment.", icon: Headphones },
     Hangouts: { eyebrow: "NO PLANS REQUIRED", title: "Just be here together.", description: "Open a room, bring your favourite people and let the conversation happen.", icon: Video },
@@ -69,7 +87,14 @@ export default function ExplorePages({ section, onCreateRoom, onSelectMovie }: P
         <div className="explore-orb"><Icon size={30}/></div>
       </section>
 
-      {section === "Cinema" && <>\n        <div className="api-search"><Search size={18}/><input value={openQuery} onChange={event => setOpenQuery(event.target.value)} placeholder="Search open-licensed films…"/>{openLoading && <LoaderCircle className="api-spinner" size={18}/>}</div>\n        <div className="api-section-heading"><div><span className="eyebrow">OPEN FILM LIBRARY</span><h2>Watch together, for free.</h2></div><span className="api-source">Internet Archive</span></div>\n        {openError ? <div className="api-state"><Film/><strong>Open cinema is unavailable</strong><p>{openError}</p></div> : openFilms.length ? <div className="api-movie-grid">{openFilms.map(film => <article className="api-movie-card" key={film.id}><button className="api-movie-poster" style={{backgroundImage:`linear-gradient(0deg,rgba(0,0,0,.78),transparent 55%),url("${film.poster}")`}} onClick={() => onSelectMovie({id:film.id as unknown as number,title:film.title,genre:film.license,year:film.year,rating:"Open licence",image:film.poster,description:film.description,videoUrl:film.videoUrl,sourceUrl:film.sourceUrl})}><span className="api-rating">OPEN</span><span className="api-poster-play"><Play size={17}/></span><strong>{film.title}</strong></button><div className="api-movie-meta"><span>{film.year || "Classic"}</span><small>{film.license}</small></div><a className="api-watch-button" href={film.sourceUrl} target="_blank" rel="noreferrer">Rights & source details <ExternalLink size={14}/></a></article>)}</div> : !openLoading && <div className="api-state"><Film/><strong>No matching open films found</strong><p>Try another title.</p></div>}\n        <p className="api-attribution">Film links and declared licences come from Internet Archive. Licence metadata is not a substitute for legal verification in every territory.</p>\n      </>}\n\n      {section === "Discover" && <>
+      {section === "Cinema" && <>
+        <div className="api-search"><Search size={18}/><input value={openQuery} onChange={event => setOpenQuery(event.target.value)} placeholder="Search open-licensed films…"/>{openLoading && <LoaderCircle className="api-spinner" size={18}/>}</div>
+        <div className="api-section-heading"><div><span className="eyebrow">OPEN FILM LIBRARY</span><h2>Watch together, for free.</h2></div><span className="api-source">Internet Archive</span></div>
+        {openError ? <div className="api-state"><Film/><strong>Open cinema is unavailable</strong><p>{openError}</p></div> : openFilms.length ? <div className="api-movie-grid">{openFilms.map(film => <article className="api-movie-card" key={film.id}><button className="api-movie-poster" style={{backgroundImage:`linear-gradient(0deg,rgba(0,0,0,.78),transparent 55%),url("${film.poster}")`}} onClick={() => onSelectMovie({id:film.id,title:film.title,genre:film.license,year:film.year,rating:"Open licence",image:film.poster,description:film.description,videoUrl:film.videoUrl,sourceUrl:film.sourceUrl})}><span className="api-rating">OPEN</span><span className="api-poster-play"><Play size={17}/></span><strong>{film.title}</strong></button><div className="api-movie-meta"><span>{film.year || "Classic"}</span><small>{film.license}</small></div><a className="api-watch-button" href={film.sourceUrl} target="_blank" rel="noreferrer">Rights & source details <ExternalLink size={14}/></a></article>)}</div> : !openLoading && <div className="api-state"><Film/><strong>No matching open films found</strong><p>Try another title.</p></div>}
+        <p className="api-attribution">Film links and declared licences come from Internet Archive. Licence metadata is not a substitute for legal verification in every territory.</p>
+      </>}
+
+      {section === "Discover" && <>
         <div className="api-search"><Search size={18}/><input value={movieQuery} onChange={e => setMovieQuery(e.target.value)} placeholder="Search movies by title…"/>{movieLoading && <LoaderCircle className="api-spinner" size={18}/>}</div>
         <div className="api-section-heading"><div><span className="eyebrow">{movieQuery ? "SEARCH RESULTS" : "TRENDING THIS WEEK"}</span><h2>{movieQuery ? "Your search." : "Popular right now."}</h2></div><span className="api-source">Powered by TMDB</span></div>
         {movieError ? <div className="api-state"><Film/><strong>Movie discovery needs setup</strong><p>{movieError}</p><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noreferrer">Get a TMDB API token <ExternalLink size={13}/></a></div> : movies.length ? <div className="api-movie-grid">{movies.map(movie => {
