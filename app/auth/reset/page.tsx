@@ -1,6 +1,6 @@
 "use client";
 
-import "./auth.css";
+import "../auth.css";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
