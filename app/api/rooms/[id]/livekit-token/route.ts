@@ -26,25 +26,36 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
 
   const apiKey = process.env.LIVEKIT_API_KEY;
   const apiSecret = process.env.LIVEKIT_API_SECRET;
-  const serverUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL;
+  // LIVEKIT_URL is the canonical server-side setting; retain the legacy public name for compatibility.
+  const serverUrl = process.env.LIVEKIT_URL || process.env.NEXT_PUBLIC_LIVEKIT_URL;
   if (!apiKey || !apiSecret || !serverUrl) {
     return NextResponse.json({
-      error: "Voice and video are not configured yet. Add LIVEKIT_API_KEY, LIVEKIT_API_SECRET and NEXT_PUBLIC_LIVEKIT_URL to the Vercel project."
+      error: "Voice and video are not configured yet. Add LIVEKIT_API_KEY, LIVEKIT_API_SECRET and LIVEKIT_URL to the Vercel project."
     }, { status: 503 });
   }
 
-  const token = new AccessToken(apiKey, apiSecret, {
-    identity: user.id,
-    name: user.email ?? "VYBORA member",
-    ttl: "1h",
-  });
-  token.addGrant({
-    roomJoin: true,
-    room: roomId,
-    canPublish: true,
-    canSubscribe: true,
-    canPublishData: true,
-  });
+  if (!/^wss:\/\//i.test(serverUrl)) {
+    return NextResponse.json({ error: "The LiveKit URL must start with wss://." }, { status: 503 });
+  }
 
-  return NextResponse.json({ token: await token.toJwt(), serverUrl });
+  try {
+    const token = new AccessToken(apiKey, apiSecret, {
+      identity: user.id,
+      name: user.email ?? "VYBORA member",
+      ttl: "1h",
+    });
+    token.addGrant({
+      roomJoin: true,
+      room: roomId,
+      canPublish: true,
+      canSubscribe: true,
+      canPublishData: true,
+    });
+
+    return NextResponse.json({ token: await token.toJwt(), serverUrl }, {
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch {
+    return NextResponse.json({ error: "VYBORA could not create a LiveKit access token. Check that the API key and secret belong to the same LiveKit project." }, { status: 503 });
+  }
 }
