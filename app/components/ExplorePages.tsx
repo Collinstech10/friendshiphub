@@ -1,15 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Gamepad2, Headphones, Video, Crown, Sparkles, Users, Music2, Dice5, MessageCircle, ShieldCheck, Search, ExternalLink, LoaderCircle, Film, Disc3 } from "lucide-react";
+import { ArrowRight, Gamepad2, Headphones, Video, Crown, Sparkles, Users, Music2, Dice5, MessageCircle, ShieldCheck, Search, ExternalLink, LoaderCircle, Film } from "lucide-react";
 
 type MovieResult = {
   id: number; title: string; description: string; poster: string | null;
   backdrop: string | null; year: string; rating: number | null; genres: string[];
-};
-type TrackResult = {
-  id: string; name: string; artists: string[]; album: string; image: string | null;
-  durationMs: number; explicit: boolean; spotifyUrl: string | null; uri: string;
 };
 type Props = {
   section: "Discover" | "Games" | "Music" | "Hangouts" | "Premium";
@@ -25,22 +21,12 @@ const prompts = [
   "What's one thing your friends don't know about you yet?"
 ];
 
-function formatDuration(ms: number) {
-  const total = Math.floor(ms / 1000);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-}
-
 export default function ExplorePages({ section, onCreateRoom, onSelectMovie }: Props) {
   const [promptIndex, setPromptIndex] = useState(0);
   const [movieQuery, setMovieQuery] = useState("");
   const [movies, setMovies] = useState<MovieResult[]>([]);
   const [movieLoading, setMovieLoading] = useState(false);
   const [movieError, setMovieError] = useState("");
-  const [musicQuery, setMusicQuery] = useState("");
-  const [tracks, setTracks] = useState<TrackResult[]>([]);
-  const [artists, setArtists] = useState<{id:string;name:string;image:string|null;spotifyUrl:string|null}[]>([]);
-  const [musicLoading, setMusicLoading] = useState(false);
-  const [musicError, setMusicError] = useState("");
 
   useEffect(() => {
     if (section !== "Discover") return;
@@ -61,33 +47,6 @@ export default function ExplorePages({ section, onCreateRoom, onSelectMovie }: P
     }, movieQuery ? 350 : 0);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [section, movieQuery]);
-
-  useEffect(() => {
-    if (section !== "Music") return;
-    if (musicQuery.trim().length < 2) {
-      setTracks([]);
-      setArtists([]);
-      setMusicError("");
-      return;
-    }
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setMusicLoading(true);
-      setMusicError("");
-      try {
-        const response = await fetch(`/api/music?q=${encodeURIComponent(musicQuery)}`, { signal: controller.signal });
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error ?? "Music search is unavailable.");
-        setTracks(payload.tracks ?? []);
-        setArtists(payload.artists ?? []);
-      } catch (error) {
-        if (!controller.signal.aborted) setMusicError(error instanceof Error ? error.message : "Could not search Spotify.");
-      } finally {
-        if (!controller.signal.aborted) setMusicLoading(false);
-      }
-    }, 350);
-    return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [section, musicQuery]);
 
   const configs = {
     Discover: { eyebrow: "THE VYBORA COLLECTION", title: "Find your next favourite.", description: "Explore real movie listings, discover something new and invite your people to watch together.", icon: Film },
@@ -143,16 +102,16 @@ export default function ExplorePages({ section, onCreateRoom, onSelectMovie }: P
       </>}
 
       {section === "Music" && <>
-        <div className="api-search"><Search size={18}/><input value={musicQuery} onChange={e => setMusicQuery(e.target.value)} placeholder="Search songs, artists or albums…"/>{musicLoading && <LoaderCircle className="api-spinner" size={18}/>}</div>
-        {musicError ? <div className="api-state"><Headphones/><strong>Music search needs setup</strong><p>{musicError}</p><a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">Open Spotify Developer Dashboard <ExternalLink size={13}/></a></div> : musicQuery.trim().length < 2 ? <div className="explore-feature">
-          <div className="explore-feature-copy"><span className="explore-kicker"><Music2 size={14}/> YOUR SHARED SOUNDTRACK</span><h2>Every moment deserves <em>a soundtrack.</em></h2><p>Search Spotify's catalogue for songs and artists. Share a track link with your room to listen in the Spotify app.</p><button className="primary-button" onClick={onCreateRoom}>Create a music room <ArrowRight size={16}/></button></div>
+        <section className="explore-feature">
+          <div className="explore-feature-copy">
+            <span className="explore-kicker"><Music2 size={14}/> YOUR SHARED SOUNDTRACK</span>
+            <h2>Every moment deserves <em>a soundtrack.</em></h2>
+            <p>We're shaping a music experience that lets friends enjoy audio together without depending on a provider that limits shared playback.</p>
+            <button className="primary-button" onClick={onCreateRoom}>Create a music room <ArrowRight size={16}/></button>
+          </div>
           <div className="explore-art music-art"><Headphones size={76}/><span>ON<br/>REPEAT</span></div>
-        </div> : <div className="music-results">
-          {artists.length > 0 && <><div className="api-section-heading"><div><span className="eyebrow">ARTISTS</span><h2>People behind the music.</h2></div></div><div className="artist-strip">{artists.slice(0,5).map(artist=><a className="artist-result" href={artist.spotifyUrl ?? "#"} target="_blank" rel="noreferrer" key={artist.id}><span className="artist-image" style={{backgroundImage:artist.image ? `url("${artist.image}")` : undefined}}><Music2/></span><strong>{artist.name}</strong><small>Open in Spotify ↗</small></a>)}</div></>}
-          <div className="api-section-heading"><div><span className="eyebrow">TRACKS</span><h2>Matching songs.</h2></div><span className="api-source">Spotify catalogue</span></div>
-          {tracks.length ? tracks.map(track=><div className="track-result" key={track.id}><span className="track-cover" style={{backgroundImage:track.image ? `url("${track.image}")` : undefined}}><Disc3/></span><span className="track-info"><strong>{track.name}{track.explicit && <small className="explicit-tag">E</small>}</strong><small>{track.artists.join(", ")} · {track.album}</small></span><time>{formatDuration(track.durationMs)}</time>{track.spotifyUrl && <a href={track.spotifyUrl} target="_blank" rel="noreferrer" aria-label={`Open ${track.name} in Spotify`}><ExternalLink size={17}/></a>}</div>) : !musicLoading && <div className="api-state"><Music2/><strong>No tracks found</strong><p>Try a different artist or song.</p></div>}
-        </div>}
-        <div className="explore-note"><ShieldCheck size={17}/> Spotify catalogue search and outbound links only. VYBORA does not rebroadcast Spotify audio; Spotify playback stays in Spotify's own player and is subject to its account and platform requirements.</div>
+        </section>
+        <div className="explore-note"><ShieldCheck size={17}/> Music provider integration is not enabled yet. No external music accounts, API keys or playback restrictions are required for this placeholder.</div>
       </>}
 
       {section === "Hangouts" && <>
