@@ -72,6 +72,21 @@ export default function HomePage() {
     setShowCreate(false);
     window.location.assign(`/rooms/${data.room.id}`);
   };
+  const startActivityRoom = async () => {
+    const purpose = active === "Music" ? "Music room" : "Hangout room";
+    const response = await fetch("/api/rooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: purpose, access: "friends" }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      window.alert(data.error ?? "Could not create your room. Please try again.");
+      return;
+    }
+    window.location.assign(`/rooms/${data.room.id}`);
+  };
+
   const sendMessage = () => {
     if (!message.trim()) return;
     setChat([...chat, { name: "You", text: message.trim(), time: "Now" }]);
@@ -133,7 +148,7 @@ export default function HomePage() {
         ) : active === "Friends" || active === "Messages" || active === "Rooms" ? (
           <CommunityPanel section={active as "Friends" | "Messages" | "Rooms"} onNavigate={setActive} />
         ) : active === "Games" || active === "Music" || active === "Hangouts" || active === "Premium" ? (
-          <ExplorePages section={active} onCreateRoom={() => { setSelectedMovie(null); setShowCreate(true); }} />
+          <ExplorePages section={active} onCreateRoom={startActivityRoom} />
         ) : (
           <div className="content">
             <section className="welcome-row"><div><div className="eyebrow">THURSDAY, YOUR KIND OF NIGHT</div><h1>Good things are better <em>together.</em></h1><p>Your people are here. What are we doing?</p></div><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/> Create a room</button></section>
