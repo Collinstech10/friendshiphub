@@ -1,0 +1,123 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useParams } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { ArrowLeft, Copy, Film, LockKeyhole, MessageCircle, Play, Send, Users, Volume2 } from "lucide-react";
+
+type Room = { id: string; host_id: string; name: string; access: string; status: string };
+type RoomMessage = { id: string; room_id: string; sender_id: string; body: string; created_at: string };
+
+export default function RoomExperience() {
+  const params = useParams<{ id: string }>();
+  const roomId = params.id;
+  const supabase = useRef(createClient()).current;
+  const video = useRef<HTMLVideoElement>(null);
+  const remoteUpdate = useRef(false);
+  const [room, setRoom] = useState<Room | null>(null);
+  const [userId, setUserId] = useState("");
+  const [members, setMembers] = useState<{ user_id: string; role: string }[]>([]);
+  const [messages, setMessages] = useState<RoomMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [source, setSource] = useState("");
+  const [sourceDraft, setSourceDraft] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
+  const [needsJoin, setNeedsJoin] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadRoom = useCallback(async () => {
+    const response = await fetch(`/api/rooms/${roomId}`, { cache: "no-store" });
+    const data = await response.json();
+    if (response.ok) {
+      setRoom(data.room); setMembers(data.members ?? []); setUserId(data.user_id); setNeedsJoin(false);
+    } else if (response.status === 403) setNeedsJoin(true);
+    else setError(data.error ?? "Could not open this room.");
+  }, [roomId]);
+
+  const loadMessages = useCallback(async () => {
+    const response = await fetch(`/api/rooms/${roomId}/messages`, { cache: "no-store" });
+    const data = await response.json();
+    if (response.ok) {
+      const visible = (data.messages ?? []).filter((m: RoomMessage) => !m.body.startsWith("__vybora_event__:"));
+      setMessages(visible);
+    }
+  }, [roomId]);
+
+  useEffect(() => { void loadRoom(); }, [loadRoom]);
+  useEffect(() => {
+    if (!room) return;
+    void loadMessages();
+    const channel = supabase.channel(`vybora-room-${roomId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_messages", filter: `room_id=eq.${roomId}` }, payload => {
+        const message = payload.new as RoomMessage;
+        if (message.body.startsWith("__vybora_event__:")) {
+          try {
+            const event = JSON.parse(message.body.slice("__vybora_event__:".length));
+            if (event.type === "source" && typeof event.url === "string") setSource(event.url);
+            if (event.type === "playback" && video.current) {
+              remoteUpdate.current = true;
+              if (typeof event.time === "number") video.current.currentTime = event.time;
+              if (event.paused) video.current.pause();
+              else void video.current.play().catch(() => {});
+              window.setTimeout(() => { remoteUpdate.current = false; }, 500);
+            }
+          } catch {}
+          return;
+        }
+        setMessages(current => current.some(item => item.id === message.id) ? current : [...current, message]);
+      }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [room, roomId, loadMessages, supabase]);
+
+  async function joinRoom(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setError("");
+    const response = await fetch(`/api/rooms/${roomId}/join`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invite_code: inviteCode || null }) });
+    const data = await response.json(); setBusy(false);
+    if (!response.ok) setError(data.error ?? "Could not join room.");
+    else await loadRoom();
+  }
+
+  async function sendChat(event: React.FormEvent) {
+    event.preventDefault();
+    if (!draft.trim()) return;
+    setBusy(true);
+    const response = await fetch(`/api/rooms/${roomId}/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body: draft.trim() }) });
+    const data = await response.json(); setBusy(false);
+    if (!response.ok) setError(data.error ?? "Message could not be sent.");
+    else { setMessages(current => [...current, data.message]); setDraft(""); }
+  }
+
+  async function broadcast(payload: object) {
+    await fetch(`/api/rooms/${roomId}/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body: "__vybora_event__:" + JSON.stringify(payload) }) });
+  }
+
+  async function setMovieSource(event: React.FormEvent) {
+    event.preventDefault();
+    const url = sourceDraft.trim();
+    if (!/^https?:\/\//i.test(url)) { setError("Paste a valid https:// or http:// video URL."); return; }
+    setSource(url); setError("");
+    await broadcast({ type: "source", url });
+  }
+
+  const isHost = room?.host_id === userId;
+  if (needsJoin) return <main className="room-experience"><section className="room-gate"><LockKeyhole size={28}/><h1>Join this room</h1><p>This room is private. Enter the invite code shared by its host.</p><form onSubmit={joinRoom}><input value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} placeholder="INVITE CODE" autoCapitalize="characters"/><button disabled={busy}>{busy ? "Joining…" : "Join room"}</button></form>{error && <p className="room-error">{error}</p>}</section></main>;
+  if (!room) return <main className="room-experience"><p>{error || "Opening your room…"}</p></main>;
+
+  return <main className="room-experience">
+    <header className="room-experience-head"><a href="/"><ArrowLeft size={17}/> Back to VYBORA</a><div><span className="room-live-dot"/> LIVE ROOM</div><span><Users size={15}/> {members.length} here</span></header>
+    <div className="room-experience-grid">
+      <section className="room-player-area">
+        <div className="room-experience-title"><div><small>YOUR PEOPLE · MOVIE DATE</small><h1>{room.name}</h1><p>One screen, one moment, together.</p></div><span className="room-role">{isHost ? "HOST" : "GUEST"}</span></div>
+        <div className="real-player">
+          {source ? <video ref={video} src={source} controls playsInline onPlay={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: false, time: video.current.currentTime }); }} onPause={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: true, time: video.current.currentTime }); }} onSeeked={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: video.current.paused, time: video.current.currentTime }); }} /> : <div className="real-player-empty"><Film size={36}/><strong>Your movie date starts here.</strong><span>{isHost ? "Add a video link to sync it with everyone in this room." : "Waiting for the host to choose a video."}</span></div>}
+        </div>
+        {isHost && <form className="room-source-form" onSubmit={setMovieSource}><label>VIDEO SOURCE URL<input value={sourceDraft} onChange={e => setSourceDraft(e.target.value)} placeholder="Paste a direct MP4/WebM link you have permission to use"/></label><button><Play size={15}/> Load for everyone</button></form>}
+        <p className="room-source-note">Use a direct video URL you own or are licensed to share. Playback sync is available for compatible browser-playable files; this does not provide a movie catalogue or streaming rights.</p>
+        <div className="room-member-strip">{members.map(member => <span key={member.user_id} className="room-member-pill"><i/>{member.user_id === userId ? "You" : member.role === "host" ? "Host" : "Guest"}</span>)}</div>
+        {error && <p className="room-error">{error}</p>}
+      </section>
+      <aside className="room-chat-area"><div className="room-chat-title"><div><MessageCircle size={17}/><strong>Room chat</strong></div><small>Talk while you watch</small></div><div className="room-chat-messages">{messages.map(message => <article key={message.id} className={message.sender_id === userId ? "room-chat-message mine" : "room-chat-message"}><small>{message.sender_id === userId ? "You" : "Room member"}</small><p>{message.body}</p></article>)}</div><form className="room-chat-compose" onSubmit={sendChat}><input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Say something…"/><button disabled={busy || !draft.trim()} aria-label="Send message"><Send size={17}/></button></form></aside>
+    </div>
+  </main>;
+}
