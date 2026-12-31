@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import RoomCallPanel from "@/app/components/RoomCallPanel";
-import { ArrowLeft, Copy, Film, LockKeyhole, MessageCircle, Play, Pause, Send, Share2, Users, Maximize, Volume2, RotateCcw } from "lucide-react";
+import { ArrowLeft, Copy, Film, LockKeyhole, MessageCircle, Play, Pause, Send, Share2, Users, Maximize, RotateCcw } from "lucide-react";
 
 type Room = { id: string; host_id: string; name: string; access: string; status: string; invite_code?: string | null };
 type RoomMessage = { id: string; room_id: string; sender_id: string; body: string; created_at: string };
@@ -20,7 +20,8 @@ export default function RoomExperience() {
   const params = useParams<{ id: string }>();
   const roomId = params.id;
   const supabase = useRef(createClient()).current;
-  const video = useRef<HTMLVideoElement>(null);\n  const playerShell = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const playerShell = useRef<HTMLDivElement>(null);
   const remoteUpdate = useRef(false);
   const [room, setRoom] = useState<Room | null>(null);
   const [userId, setUserId] = useState("");
@@ -28,7 +29,12 @@ export default function RoomExperience() {
   const [messages, setMessages] = useState<RoomMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [source, setSource] = useState("");
-  const [sourceDraft, setSourceDraft] = useState("");\n  const [playing, setPlaying] = useState(false);\n  const [currentTime, setCurrentTime] = useState(0);\n  const [duration, setDuration] = useState(0);\n  const [videoBusy, setVideoBusy] = useState(false);\n  const [videoError, setVideoError] = useState("");
+  const [sourceDraft, setSourceDraft] = useState("");
+  const [playing, setPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [videoBusy, setVideoBusy] = useState(false);
+  const [videoError, setVideoError] = useState("");
   const [selectedMovie, setSelectedMovie] = useState<{ title: string; genre: string; year: string; rating: string; image: string; description: string } | null>(null);
   const [inviteCode, setInviteCode] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
