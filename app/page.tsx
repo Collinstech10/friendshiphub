@@ -10,7 +10,7 @@ import {
   Send, Settings, Sparkles, Users, Video, Volume2, X, Zap
 } from "lucide-react";
 
-type Movie = { id?: number; title: string; genre: string; year: string; rating: string; image: string; description: string };
+type Movie = { id?: number | string; videoUrl?: string; sourceUrl?: string; title: string; genre: string; year: string; rating: string; image: string; description: string };
 
 const movies: Movie[] = [
   { title: "The Grand Escape", genre: "Adventure · Drama", year: "2025", rating: "8.4", image: "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1000&q=85", description: "A breathtaking journey beyond the edge of the familiar." },
@@ -67,7 +67,7 @@ export default function HomePage() {
     await fetch(`/api/rooms/${data.room.id}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body: "__vybora_event__:" + JSON.stringify({ type: "movie_selected", movie: { id: movie.id, title: movie.title, genre: movie.genre, year: movie.year, rating: movie.rating, image: movie.image, description: movie.description } }) }),
+      body: JSON.stringify({ body: "__vybora_event__:" + JSON.stringify({ type: "movie_selected", movie: { id: movie.id, videoUrl: movie.videoUrl, sourceUrl: movie.sourceUrl, title: movie.title, genre: movie.genre, year: movie.year, rating: movie.rating, image: movie.image, description: movie.description } }) }),
     }).catch(() => null);
     setShowCreate(false);
     window.location.assign(`/rooms/${data.room.id}`);
@@ -94,7 +94,7 @@ export default function HomePage() {
   };
 
   const nav = [
-    { label: "Home", icon: Home }, { label: "Discover", icon: Compass },
+    { label: "Home", icon: Home }, { label: "Discover", icon: Compass }, { label: "Cinema", icon: Film },
     { label: "Friends", icon: Users }, { label: "Messages", icon: MessageCircle },
     { label: "Watchlist", icon: Bookmark },
   ];
@@ -147,7 +147,7 @@ export default function HomePage() {
           <WatchlistPanel />
         ) : active === "Friends" || active === "Messages" || active === "Rooms" ? (
           <CommunityPanel section={active as "Friends" | "Messages" | "Rooms"} onNavigate={setActive} />
-        ) : active === "Discover" || active === "Games" || active === "Music" || active === "Hangouts" || active === "Premium" ? (
+        ) : active === "Discover" || active === "Cinema" || active === "Games" || active === "Music" || active === "Hangouts" || active === "Premium" ? (
           <ExplorePages
             section={active}
             onCreateRoom={startActivityRoom}
