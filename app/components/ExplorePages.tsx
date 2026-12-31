@@ -67,7 +67,7 @@ export default function ExplorePages({ section, onCreateRoom, onSelectMovie }: P
 
   const configs = {
     Cinema: { eyebrow: "FREE TO WATCH · OPEN FILM LIBRARY", title: "The classics are calling.", description: "Watch films whose item records declare an open licence, right here with your friends.", icon: Film },
-    Discover: { eyebrow: "THE VYBORA COLLECTION", title: "Find your next favourite.", description: "Explore real movie listings, discover something new and invite your people to watch together.", icon: Film },
+    Discover: { eyebrow: "THE VYBORA COLLECTION", title: "Find your next favourite.", description: "Explore movie listings, then head to Cinema for films that can actually play inside VYBORA.", icon: Film },
     Games: { eyebrow: "PLAY TOGETHER", title: "A little friendly chaos.", description: "Turn an ordinary hangout into a night your group will keep talking about.", icon: Gamepad2 },
     Music: { eyebrow: "SOUNDTRACK YOUR MOMENT", title: "One vibe. Your people.", description: "Find tracks and artists for the soundtrack to your next shared moment.", icon: Headphones },
     Hangouts: { eyebrow: "NO PLANS REQUIRED", title: "Just be here together.", description: "Open a room, bring your favourite people and let the conversation happen.", icon: Video },
@@ -100,11 +100,11 @@ export default function ExplorePages({ section, onCreateRoom, onSelectMovie }: P
         {movieError ? <div className="api-state"><Film/><strong>Movie discovery needs setup</strong><p>{movieError}</p><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noreferrer">Get a TMDB API token <ExternalLink size={13}/></a></div> : movies.length ? <div className="api-movie-grid">{movies.map(movie => {
           const image = movie.poster ?? movie.backdrop;
           return <article className="api-movie-card" key={movie.id}>
-            <button className="api-movie-poster" style={{backgroundImage:image ? `linear-gradient(0deg,rgba(0,0,0,.78),transparent 55%),url("${image}")` : "linear-gradient(135deg,#292036,#15121d)"}} onClick={() => onSelectMovie({id:movie.id,title:movie.title,genre:movie.genres.join(" · ") || "Movie",year:movie.year,rating:movie.rating?.toFixed(1) ?? "N/A",image:image ?? "",description:movie.description})} aria-label={`Create a room for ${movie.title}`}>
-              <span className="api-rating">★ {movie.rating?.toFixed(1) ?? "—"}</span><span className="api-poster-play"><ArrowRight size={17}/></span><strong>{movie.title}</strong>
-            </button>
+            <div className="api-movie-poster" style={{backgroundImage:image ? `linear-gradient(0deg,rgba(0,0,0,.78),transparent 55%),url("${image}")` : "linear-gradient(135deg,#292036,#15121d)"}} aria-label={movie.title}>
+              <span className="api-rating">★ {movie.rating?.toFixed(1) ?? "—"}</span><strong>{movie.title}</strong>
+            </div>
             <div className="api-movie-meta"><span>{movie.year || "Release date TBA"}</span><small>{movie.genres.slice(0,2).join(" · ")}</small></div>
-            <button className="api-watch-button" onClick={() => onSelectMovie({id:movie.id,title:movie.title,genre:movie.genres.join(" · ") || "Movie",year:movie.year,rating:movie.rating?.toFixed(1) ?? "N/A",image:image ?? "",description:movie.description})}>Create watch room <ArrowRight size={14}/></button>
+            <span className="api-watch-button">Details only · Not playable in VYBORA</span>
           </article>;
         })}</div> : !movieLoading && <div className="api-state"><Film/><strong>No movies found</strong><p>Try another title or clear your search.</p></div>}
         <p className="api-attribution">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
