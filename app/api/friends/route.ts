@@ -5,9 +5,20 @@ export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const { data, error } = await supabase.from("friend_requests").select("id,sender_id,recipient_id,status,created_at").or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`).order("created_at", { ascending: false });
+  const { data: requests, error } = await supabase.from("friend_requests")
+    .select("id,sender_id,recipient_id,status,created_at,updated_at")
+    .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
+    .order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ requests: data });
+  const ids = [...new Set((requests ?? []).flatMap(r => [r.sender_id, r.recipient_id]))];
+  const { data: profiles, error: profileError } = ids.length
+    ? await supabase.from("profiles").select("id,username,display_name,avatar_url,bio").in("id", ids)
+    : { data: [], error: null };
+  if (profileError) return NextResponse.json({ error: profileError.message }, { status: 400 });
+  const byId = new Map((profiles ?? []).map(p => [p.id, p]));
+  return NextResponse.json({ requests: (requests ?? []).map(r => ({
+    ...r, sender: byId.get(r.sender_id) ?? null, recipient: byId.get(r.recipient_id) ?? null
+  })) });
 }
 
 export async function POST(request: Request) {
