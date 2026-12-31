@@ -98,3 +98,8 @@
 .room-invite-code strong{font:800 19px Manrope;letter-spacing:2px;color:#f1ddff;overflow-wrap:anywhere}
 .room-invite-code small{font-size:9px;line-height:1.5;color:#91899b}
 @media(max-width:520px){.room-invite-heading{align-items:flex-start}.room-invite-count{font-size:8px}.room-invite-actions>*{flex:1 1 100%;width:100%}.room-invite-actions button,.room-invite-actions a{min-height:42px}.room-invite-code strong{font-size:17px}}
+
+.room-call-status,.room-call-error{display:flex;align-items:flex-start;gap:7px;line-height:1.55}
+.room-call-status{font-size:10px;color:#cdb9ec;margin:10px 0 0}
+.room-call-error{font-size:10px;color:#f2a9b4;margin:10px 0 0}
+.room-call-status svg,.room-call-error svg{flex:0 0 auto;margin-top:1px}
