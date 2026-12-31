@@ -10,7 +10,7 @@ type MovieResult = {
 type Props = {
   section: "Discover" | "Games" | "Music" | "Hangouts" | "Premium";
   onCreateRoom: () => void;
-  onSelectMovie: (movie: { title: string; genre: string; year: string; rating: string; image: string; description: string }) => void;
+  onSelectMovie: (movie: { id: number; title: string; genre: string; year: string; rating: string; image: string; description: string }) => void;
 };
 
 const prompts = [
@@ -75,7 +75,7 @@ export default function ExplorePages({ section, onCreateRoom, onSelectMovie }: P
         {movieError ? <div className="api-state"><Film/><strong>Movie discovery needs setup</strong><p>{movieError}</p><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noreferrer">Get a TMDB API token <ExternalLink size={13}/></a></div> : movies.length ? <div className="api-movie-grid">{movies.map(movie => {
           const image = movie.poster ?? movie.backdrop;
           return <article className="api-movie-card" key={movie.id}>
-            <button className="api-movie-poster" style={{backgroundImage:image ? `linear-gradient(0deg,rgba(0,0,0,.78),transparent 55%),url("${image}")` : "linear-gradient(135deg,#292036,#15121d)"}} onClick={() => onSelectMovie({title:movie.title,genre:movie.genres.join(" · ") || "Movie",year:movie.year,rating:movie.rating?.toFixed(1) ?? "N/A",image:image ?? "",description:movie.description})} aria-label={`Create a room for ${movie.title}`}>
+            <button className="api-movie-poster" style={{backgroundImage:image ? `linear-gradient(0deg,rgba(0,0,0,.78),transparent 55%),url("${image}")` : "linear-gradient(135deg,#292036,#15121d)"}} onClick={() => onSelectMovie({id:movie.id,title:movie.title,genre:movie.genres.join(" · ") || "Movie",year:movie.year,rating:movie.rating?.toFixed(1) ?? "N/A",image:image ?? "",description:movie.description})} aria-label={`Create a room for ${movie.title}`}>
               <span className="api-rating">★ {movie.rating?.toFixed(1) ?? "—"}</span><span className="api-poster-play"><ArrowRight size={17}/></span><strong>{movie.title}</strong>
             </button>
             <div className="api-movie-meta"><span>{movie.year || "Release date TBA"}</span><small>{movie.genres.slice(0,2).join(" · ")}</small></div>
