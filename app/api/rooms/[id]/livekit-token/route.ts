@@ -19,6 +19,11 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     return NextResponse.json({ error: "Join this movie room before starting its call." }, { status: 403 });
   }
 
+  const { data: room } = await supabase.from("rooms").select("id,status").eq("id", roomId).maybeSingle();
+  if (!room || room.status !== "open") {
+    return NextResponse.json({ error: "This movie room is no longer open." }, { status: 404 });
+  }
+
   const apiKey = process.env.LIVEKIT_API_KEY;
   const apiSecret = process.env.LIVEKIT_API_SECRET;
   const serverUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL;
