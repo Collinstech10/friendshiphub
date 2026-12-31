@@ -110,6 +110,10 @@ export default function HomePage() {
               <aside className="chat-panel"><div className="chat-heading"><div><strong>Room chat</strong><small>Be in the moment</small></div><span className="chat-online"><i/> 3 here</span></div><div className="chat-messages">{chat.map((item, i) => <div className={item.name === "You" ? "chat-message mine" : "chat-message"} key={i}><span className={item.name === "Maya" ? "chat-avatar rose" : item.name === "Tobi" ? "chat-avatar blue" : "chat-avatar gold"}>{item.name[0]}</span><div><div className="chat-name">{item.name}<small>{item.time}</small></div><p>{item.text}</p></div></div>)}</div><div className="quick-reactions"><button onClick={() => setMessage("😂")}>😂</button><button onClick={() => setMessage("❤️")}>❤️</button><button onClick={() => setMessage("😭")}>😭</button><button onClick={() => setMessage("👀")}>👀</button><button onClick={() => setMessage("🔥")}>🔥</button></div><form className="chat-input" onSubmit={e => { e.preventDefault(); sendMessage(); }}><input value={message} onChange={e => setMessage(e.target.value)} placeholder="Say something…"/><button aria-label="Send message"><Send size={16}/></button></form></aside>
             </div>
           </div>
+        ) : active === "Watchlist" ? (
+          <WatchlistPanel />
+        ) : active === "Friends" || active === "Messages" || active === "Rooms" ? (
+          <CommunityPanel section={active as "Friends" | "Messages" | "Rooms"} onNavigate={setActive} />
         ) : (
           <div className="content">
             <section className="welcome-row"><div><div className="eyebrow">THURSDAY, YOUR KIND OF NIGHT</div><h1>Good things are better <em>together.</em></h1><p>Your people are here. What are we doing?</p></div><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/> Create a room</button></section>
