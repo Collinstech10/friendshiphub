@@ -147,8 +147,16 @@ export default function HomePage() {
           <WatchlistPanel />
         ) : active === "Friends" || active === "Messages" || active === "Rooms" ? (
           <CommunityPanel section={active as "Friends" | "Messages" | "Rooms"} onNavigate={setActive} />
-        ) : active === "Games" || active === "Music" || active === "Hangouts" || active === "Premium" ? (
-          <ExplorePages section={active} onCreateRoom={startActivityRoom} />
+        ) : active === "Discover" || active === "Games" || active === "Music" || active === "Hangouts" || active === "Premium" ? (
+          <ExplorePages
+            section={active}
+            onCreateRoom={startActivityRoom}
+            onSelectMovie={(movie) => {
+              setSelectedMovie(movie);
+              setRoomName("Movie night: " + movie.title);
+              setShowCreate(true);
+            }}
+          />
         ) : (
           <div className="content">
             <section className="welcome-row"><div><div className="eyebrow">THURSDAY, YOUR KIND OF NIGHT</div><h1>Good things are better <em>together.</em></h1><p>Your people are here. What are we doing?</p></div><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/> Create a room</button></section>
