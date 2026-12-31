@@ -152,7 +152,7 @@ export default function RoomExperience() {
   }
 
   useEffect(() => {
-    if (!selectedMovie?.id) return;
+    if (typeof selectedMovie?.id !== "number") return;
     const controller = new AbortController();
     setProviderLoading(true); setProviderError(""); setProviders([]); setProviderLink("");
     fetch(`/api/movies/${selectedMovie.id}/providers?region=NG`, { signal: controller.signal })
@@ -207,7 +207,7 @@ export default function RoomExperience() {
             </div>
           </> : <div className="real-player-empty">{selectedMovie && <img src={selectedMovie.image} alt="" />}<Film size={36}/><strong>{selectedMovie ? "Your movie is selected." : "Your movie date starts here."}</strong><span>{isHost ? "Add a video link to sync it with everyone in this room." : "Waiting for the host to choose a video."}</span></div>}
         </div>
-        {selectedMovie?.id && <section className="room-watch-providers">
+        {typeof selectedMovie?.id === "number" && <section className="room-watch-providers">
           <div className="room-watch-providers-head"><div><small>WHERE TO WATCH IN NIGERIA</small><h3>Watch {selectedMovie.title}</h3></div><span>REGION · NG</span></div>
           {providerLoading ? <p className="room-provider-state">Checking streaming availability…</p> :
             providerError ? <p className="room-provider-state">{providerError}</p> :
