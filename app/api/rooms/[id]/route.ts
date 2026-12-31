@@ -6,10 +6,10 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await context.params;
-  const { data: membership } = await supabase.from("room_members").select("role").eq("room_id", id).eq("user_id", user.id).maybeSingle();
-  if (!membership) return NextResponse.json({ error: "Join this room before opening it." }, { status: 403 });
   const { data: room, error } = await supabase.from("rooms").select("id,host_id,name,access,status,created_at").eq("id", id).maybeSingle();
   if (error || !room || room.status !== "open") return NextResponse.json({ error: "Room not found or closed." }, { status: 404 });
+  const { data: membership } = await supabase.from("room_members").select("role").eq("room_id", id).eq("user_id", user.id).maybeSingle();
+  if (!membership) return NextResponse.json({ error: "Join this room to continue.", access: room.access, room_name: room.name }, { status: 403 });
   const { data: members } = await supabase.from("room_members").select("user_id,role,joined_at").eq("room_id", id).order("joined_at", { ascending: true });
   return NextResponse.json({ room, members: members ?? [], user_id: user.id });
 }
