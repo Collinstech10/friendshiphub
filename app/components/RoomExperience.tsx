@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import RoomCallPanel from "@/app/components/RoomCallPanel";
 import { ArrowLeft, Copy, Film, LockKeyhole, MessageCircle, Play, Send, Users, Volume2 } from "lucide-react";
 
 type Room = { id: string; host_id: string; name: string; access: string; status: string };
@@ -116,6 +117,7 @@ export default function RoomExperience() {
         </div>
         {isHost && <form className="room-source-form" onSubmit={setMovieSource}><label>VIDEO SOURCE URL<input value={sourceDraft} onChange={e => setSourceDraft(e.target.value)} placeholder="Paste a direct MP4/WebM link you have permission to use"/></label><button><Play size={15}/> Load for everyone</button></form>}
         <p className="room-source-note">Use a direct video URL you own or are licensed to share. Playback sync is available for compatible browser-playable files; this does not provide a movie catalogue or streaming rights.</p>
+        <RoomCallPanel roomId={roomId} />
         <div className="room-member-strip">{members.map(member => <span key={member.user_id} className="room-member-pill"><i/>{member.user_id === userId ? "You" : member.role === "host" ? "Host" : "Guest"}</span>)}</div>
         {error && <p className="room-error">{error}</p>}
       </section>
