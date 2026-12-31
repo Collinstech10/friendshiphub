@@ -62,6 +62,12 @@ export default function HomePage() {
       window.alert(data.error ?? "Could not create your room. Please try again.");
       return;
     }
+    const movie = _movie ?? selectedMovie ?? movies[0];
+    await fetch(`/api/rooms/${data.room.id}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ body: "__vybora_event__:" + JSON.stringify({ type: "movie_selected", movie: { title: movie.title, genre: movie.genre, year: movie.year, rating: movie.rating, image: movie.image, description: movie.description } }) }),
+    }).catch(() => null);
     setShowCreate(false);
     window.location.assign(`/rooms/${data.room.id}`);
   };
