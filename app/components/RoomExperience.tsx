@@ -23,7 +23,7 @@ export default function RoomExperience() {
   const [sourceDraft, setSourceDraft] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [needsJoin, setNeedsJoin] = useState(false);
-  const [joinAccess, setJoinAccess] = useState("invite");
+  const [joinAccess, setJoinAccess] = useState("unknown");
   const [joinName, setJoinName] = useState("this room");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -103,7 +103,7 @@ export default function RoomExperience() {
   }
 
   const isHost = room?.host_id === userId;
-  if (needsJoin) return <main className="room-experience"><section className="room-gate"><LockKeyhole size={28}/><h1>Join {joinName}</h1><p>{joinAccess === "friends" ? "This room is for friends. Join to enter the movie date." : "This room uses an invite code. Enter the code shared by its host."}</p><form onSubmit={joinRoom}>{joinAccess === "invite" && <input value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} placeholder="INVITE CODE" autoCapitalize="characters" required/>}<button disabled={busy || (joinAccess === "invite" && !inviteCode.trim())}>{busy ? "Joining…" : "Join room"}</button></form>{error && <p className="room-error">{error}</p>}</section></main>;
+  if (needsJoin) return <main className="room-experience"><section className="room-gate"><LockKeyhole size={28}/><h1>Join {joinName}</h1><p>{joinAccess === "friends" ? "This room is for friends. Join to enter the movie date." : joinAccess === "invite" ? "Enter the invite code shared by the host." : "If the host shared an invite code, enter it. For friends-only rooms, leave it blank."}</p><form onSubmit={joinRoom}>{joinAccess !== "friends" && <input value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} placeholder="INVITE CODE (IF REQUIRED)" autoCapitalize="characters" required={joinAccess === "invite"}/>}<button disabled={busy || (joinAccess === "invite" && !inviteCode.trim())}>{busy ? "Joining…" : "Join room"}</button></form>{error && <p className="room-error">{error}</p>}</section></main>;
   if (!room) return <main className="room-experience"><p>{error || "Opening your room…"}</p></main>;
 
   return <main className="room-experience">
