@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import RoomCallPanel from "@/app/components/RoomCallPanel";
-import { ArrowLeft, Copy, Film, LockKeyhole, MessageCircle, Play, Pause, Send, Share2, Users, Maximize, RotateCcw, ExternalLink } from "lucide-react";
+import { ArrowLeft, Copy, Film, LockKeyhole, MessageCircle, Play, Pause, Send, Share2, Users, Maximize, RotateCcw } from "lucide-react";
 
 type Room = { id: string; host_id: string; name: string; access: string; status: string; invite_code?: string | null };
 type RoomMessage = { id: string; room_id: string; sender_id: string; body: string; created_at: string };
@@ -29,7 +29,6 @@ export default function RoomExperience() {
   const [messages, setMessages] = useState<RoomMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [source, setSource] = useState("");
-  const [sourceDraft, setSourceDraft] = useState("");
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -37,10 +36,6 @@ export default function RoomExperience() {
   const [videoError, setVideoError] = useState("");
   const [selectedMovie, setSelectedMovie] = useState<{ id?: number | string; videoUrl?: string; sourceUrl?: string; title: string; genre: string; year: string; rating: string; image: string; description: string } | null>(null);
   const [inviteCode, setInviteCode] = useState("");
-  const [providers, setProviders] = useState<{ name: string; logo: string | null; type: string; url: string }[]>([]);
-  const [providerLink, setProviderLink] = useState("");
-  const [providerLoading, setProviderLoading] = useState(false);
-  const [providerError, setProviderError] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [needsJoin, setNeedsJoin] = useState(false);
@@ -72,7 +67,7 @@ export default function RoomExperience() {
         if (!item.body.startsWith("__vybora_event__:")) continue;
         try {
           const event = JSON.parse(item.body.slice("__vybora_event__:".length));
-          if (event.type === "movie_selected" && event.movie?.title) { setSelectedMovie(event.movie); if (typeof event.movie.videoUrl === "string") { setSource(event.movie.videoUrl); setSourceDraft(""); } }
+          if (event.type === "movie_selected" && event.movie?.title) { setSelectedMovie(event.movie); if (typeof event.movie.videoUrl === "string") { setSource(event.movie.videoUrl); } }
         } catch {}
       }
       setMessages(rows.filter(item => !item.body.startsWith("__vybora_event__:")));
@@ -143,29 +138,6 @@ export default function RoomExperience() {
     } catch { setError("Copy was blocked by your browser. Use the WhatsApp share option instead."); }
   }
 
-  async function setMovieSource(event: React.FormEvent) {
-    event.preventDefault();
-    const url = sourceDraft.trim();
-    if (!/^https?:\/\//i.test(url)) { setError("Paste a valid https:// or http:// video URL."); return; }
-    setSource(url); setError("");
-    await broadcast({ type: "source", url });
-  }
-
-  useEffect(() => {
-    if (typeof selectedMovie?.id !== "number") return;
-    const controller = new AbortController();
-    setProviderLoading(true); setProviderError(""); setProviders([]); setProviderLink("");
-    fetch(`/api/movies/${selectedMovie.id}/providers?region=NG`, { signal: controller.signal })
-      .then(async response => {
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error || "Could not load streaming availability.");
-        setProviders(payload.providers ?? []); setProviderLink(payload.link ?? "");
-      })
-      .catch(err => { if (!controller.signal.aborted) setProviderError(err instanceof Error ? err.message : "Could not load providers."); })
-      .finally(() => { if (!controller.signal.aborted) setProviderLoading(false); });
-    return () => controller.abort();
-  }, [selectedMovie?.id]);
-
   const isHost = room?.host_id === userId;
   if (needsJoin) return <main className="room-experience"><section className="room-gate"><LockKeyhole size={28}/><h1>Join {joinName}</h1><p>{joinAccess === "friends" ? "This room is for friends. Join to enter the movie date." : joinAccess === "invite" ? "Enter the invite code shared by the host. If you opened an invite link, the code is already filled in." : "If the host shared an invite code, enter it. For friends-only rooms, leave it blank."}</p><form onSubmit={joinRoom}>{joinAccess !== "friends" && <input value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} placeholder="INVITE CODE" autoCapitalize="characters" required={joinAccess === "invite"}/>}<button disabled={busy || (joinAccess === "invite" && !inviteCode.trim())}>{busy ? "Joining…" : "Join room"}</button></form>{error && <p className="room-error">{error}</p>}</section></main>;
   if (!room) return <main className="room-experience"><p>{error || "Opening your room…"}</p></main>;
@@ -205,21 +177,10 @@ export default function RoomExperience() {
               <button type="button" aria-label="Restart video" onClick={() => { if (video.current) { video.current.currentTime = 0; void video.current.play().catch(() => {}); } }}><RotateCcw size={17}/></button>
               <button type="button" aria-label="Fullscreen" onClick={() => { if (playerShell.current?.requestFullscreen) void playerShell.current.requestFullscreen(); }}><Maximize size={17}/></button>
             </div>
-          </> : <div className="real-player-empty">{selectedMovie && <img src={selectedMovie.image} alt="" />}<Film size={36}/><strong>{selectedMovie ? "Your movie is selected." : "Your movie date starts here."}</strong><span>{isHost ? "Add a video link to sync it with everyone in this room." : "Waiting for the host to choose a video."}</span></div>}
+          </> : <div className="real-player-empty">{selectedMovie && <img src={selectedMovie.image} alt="" />}<Film size={36}/><strong>{selectedMovie ? "This film has no in-app video source." : "Your movie date starts here."}</strong><span>{selectedMovie ? "Choose a playable title from Cinema. Discover listings are information only." : "Choose a film from Cinema and it will load here automatically."}</span></div>}
         </div>
-        {typeof selectedMovie?.id === "number" && <section className="room-watch-providers">
-          <div className="room-watch-providers-head"><div><small>WHERE TO WATCH IN NIGERIA</small><h3>Watch {selectedMovie.title}</h3></div><span>REGION · NG</span></div>
-          {providerLoading ? <p className="room-provider-state">Checking streaming availability…</p> :
-            providerError ? <p className="room-provider-state">{providerError}</p> :
-            providers.length ? <div className="room-provider-list">{providers.map((provider, index) => <a key={provider.name + provider.type + index} href={provider.url} target="_blank" rel="noreferrer">
-              {provider.logo ? <img src={provider.logo} alt="" /> : <span className="room-provider-placeholder">{provider.name.slice(0,1)}</span>}
-              <span><strong>{provider.name}</strong><small>{provider.type === "flatrate" ? "Subscription" : provider.type === "rent" ? "Rent" : "Buy"}</small></span><ExternalLink size={15}/>
-            </a>)}</div> :
-            <p className="room-provider-state">TMDB has no streaming provider listing for this movie in Nigeria right now. Availability may change.</p>}
-          {providerLink && <a className="room-provider-more" href={providerLink} target="_blank" rel="noreferrer">See all listed options <ExternalLink size={13}/></a>}
-          <p className="room-provider-disclaimer">Availability is provided by TMDB. VYBORA does not stream or host these films. Open a provider to watch on its service, then return here to hang out with your friends.</p>
-        </section>}
-        {isHost && <details className="room-own-source"><summary>Have your own authorised video file? Load a direct link</summary><form className="room-source-form" onSubmit={setMovieSource}><label>VIDEO SOURCE URL<input value={sourceDraft} onChange={e => setSourceDraft(e.target.value)} placeholder="Direct MP4/WebM link you have permission to use"/></label><button><Play size={15}/> Load for everyone</button></form><p className="room-source-note">Only use a video URL you own or are licensed to share. Streaming subscriptions cannot be embedded here.</p></details>}
+
+
         <RoomCallPanel roomId={roomId} />
         <div className="room-member-strip">{members.map(member => <span key={member.user_id} className="room-member-pill"><i/>{member.user_id === userId ? "You" : member.role === "host" ? "Host" : "Guest"}</span>)}</div>
         {error && <p className="room-error">{error}</p>}
