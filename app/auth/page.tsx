@@ -19,6 +19,16 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+
+  async function sendPasswordReset() {
+    if (!email.trim()) { setError("Enter your email address first."); return; }
+    setResetBusy(true); setError(""); setNotice("");
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth/reset` });
+    if (resetError) setError(resetError.message);
+    else setNotice("Password reset link sent. Check your inbox.");
+    setResetBusy(false);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -86,6 +96,7 @@ export default function AuthPage() {
             </>}
             <label className="auth-label">EMAIL ADDRESS<div><Mail size={17}/><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></div></label>
             <label className="auth-label">PASSWORD<div><LockKeyhole size={17}/><input required minLength={8} type={showPassword ? "text" : "password"} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters"/><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={16}/> : <Eye size={16}/>}</button></div></label>
+            {mode === "signin" && <button type="button" className="forgot-password" onClick={sendPasswordReset} disabled={resetBusy}>{resetBusy ? "Sending reset link…" : "Forgot password?"}</button>}
             {error && <div className="auth-alert error">{error}</div>}
             {notice && <div className="auth-alert success">{notice}</div>}
             <button className="auth-submit" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create your account" : "Sign in"} <ArrowRight size={17}/></button>
