@@ -424,3 +424,8 @@ button:active{transform:scale(.98)}
 .room-own-source .room-source-form{margin-top:12px}
 .room-own-source .room-source-note{font-size:10px;color:#92899d;line-height:1.5}
 @media(max-width:560px){.room-watch-providers{padding:14px}.room-provider-list{grid-template-columns:1fr}.room-watch-providers-head h3{font-size:16px}}
+
+
+/* Open cinema attribution links */
+.api-film-links{display:flex;flex-wrap:wrap;gap:10px}
+.api-film-links .api-watch-button{display:inline-flex;align-items:center;gap:5px}
