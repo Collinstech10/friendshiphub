@@ -35,7 +35,7 @@ export default function RoomExperience() {
   const [duration, setDuration] = useState(0);
   const [videoBusy, setVideoBusy] = useState(false);
   const [videoError, setVideoError] = useState("");
-  const [selectedMovie, setSelectedMovie] = useState<{ id?: number; title: string; genre: string; year: string; rating: string; image: string; description: string } | null>(null);
+  const [selectedMovie, setSelectedMovie] = useState<{ id?: number | string; videoUrl?: string; sourceUrl?: string; title: string; genre: string; year: string; rating: string; image: string; description: string } | null>(null);
   const [inviteCode, setInviteCode] = useState("");
   const [providers, setProviders] = useState<{ name: string; logo: string | null; type: string; url: string }[]>([]);
   const [providerLink, setProviderLink] = useState("");
@@ -72,7 +72,7 @@ export default function RoomExperience() {
         if (!item.body.startsWith("__vybora_event__:")) continue;
         try {
           const event = JSON.parse(item.body.slice("__vybora_event__:".length));
-          if (event.type === "movie_selected" && event.movie?.title) setSelectedMovie(event.movie);
+          if (event.type === "movie_selected" && event.movie?.title) { setSelectedMovie(event.movie); if (typeof event.movie.videoUrl === "string") { setSource(event.movie.videoUrl); setSourceDraft(""); } }
         } catch {}
       }
       setMessages(rows.filter(item => !item.body.startsWith("__vybora_event__:")));
@@ -95,7 +95,7 @@ export default function RoomExperience() {
           try {
             const event = JSON.parse(message.body.slice("__vybora_event__:".length));
             if (event.type === "source" && typeof event.url === "string") setSource(event.url);
-            if (event.type === "movie_selected" && event.movie?.title) setSelectedMovie(event.movie);
+            if (event.type === "movie_selected" && event.movie?.title) { setSelectedMovie(event.movie); if (typeof event.movie.videoUrl === "string") setSource(event.movie.videoUrl); }
             if (event.type === "playback" && video.current) {
               remoteUpdate.current = true;
               if (typeof event.time === "number") video.current.currentTime = event.time;
