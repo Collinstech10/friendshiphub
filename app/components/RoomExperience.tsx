@@ -23,6 +23,8 @@ export default function RoomExperience() {
   const [sourceDraft, setSourceDraft] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [needsJoin, setNeedsJoin] = useState(false);
+  const [joinAccess, setJoinAccess] = useState("invite");
+  const [joinName, setJoinName] = useState("this room");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -31,7 +33,7 @@ export default function RoomExperience() {
     const data = await response.json();
     if (response.ok) {
       setRoom(data.room); setMembers(data.members ?? []); setUserId(data.user_id); setNeedsJoin(false);
-    } else if (response.status === 403) setNeedsJoin(true);
+    } else if (response.status === 403) { setNeedsJoin(true); setJoinAccess(data.access ?? "invite"); setJoinName(data.room_name ?? "this room"); }
     else setError(data.error ?? "Could not open this room.");
   }, [roomId]);
 
@@ -101,7 +103,7 @@ export default function RoomExperience() {
   }
 
   const isHost = room?.host_id === userId;
-  if (needsJoin) return <main className="room-experience"><section className="room-gate"><LockKeyhole size={28}/><h1>Join this room</h1><p>This room is private. Enter the invite code shared by its host.</p><form onSubmit={joinRoom}><input value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} placeholder="INVITE CODE" autoCapitalize="characters"/><button disabled={busy}>{busy ? "Joining…" : "Join room"}</button></form>{error && <p className="room-error">{error}</p>}</section></main>;
+  if (needsJoin) return <main className="room-experience"><section className="room-gate"><LockKeyhole size={28}/><h1>Join {joinName}</h1><p>{joinAccess === "friends" ? "This room is for friends. Join to enter the movie date." : "This room uses an invite code. Enter the code shared by its host."}</p><form onSubmit={joinRoom}>{joinAccess === "invite" && <input value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} placeholder="INVITE CODE" autoCapitalize="characters" required/>}<button disabled={busy || (joinAccess === "invite" && !inviteCode.trim())}>{busy ? "Joining…" : "Join room"}</button></form>{error && <p className="room-error">{error}</p>}</section></main>;
   if (!room) return <main className="room-experience"><p>{error || "Opening your room…"}</p></main>;
 
   return <main className="room-experience">
