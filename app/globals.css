@@ -55,3 +55,16 @@
 .conversation-compose button:disabled{opacity:.5}
 .back-mobile{display:none}
 @media(max-width:760px){.community-heading{align-items:flex-start;flex-direction:column;margin-bottom:20px}.community-heading h1{font-size:27px}.community-heading .outline-button{width:100%;justify-content:center}.community-grid{grid-template-columns:1fr}.community-wide{grid-column:auto}.messenger-layout{grid-template-columns:1fr;min-height:460px}.conversation-list{padding:13px}.conversation-view{min-height:430px}.conversation-messages{max-height:340px}.back-mobile{display:grid}.community-content{padding-top:22px}}
+
+.watchlist-count{display:flex;align-items:center;gap:7px;color:#c9aff6;font-size:10px;background:#a78bfa16;border:1px solid #a78bfa30;padding:9px 12px;border-radius:8px}
+.saved-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.saved-card{display:flex;align-items:center;gap:11px;padding:11px;background:#13121a;border:1px solid var(--line);border-radius:10px;min-width:0}
+.saved-poster{width:48px;height:62px;flex-shrink:0;display:grid;place-items:center;background-size:cover;background-position:center;border-radius:6px;color:#d0b7f7}
+.saved-card>div:nth-child(2){display:grid;gap:5px;min-width:0;flex:1}
+.saved-card strong{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.saved-card small{font-size:8px;color:#8c8795}
+.watchlist-empty{display:grid;justify-items:center;text-align:center;padding:55px 20px;color:#a88ccf}
+.watchlist-empty strong{font:700 14px Manrope;color:#eee;margin-top:14px}
+.watchlist-empty p{font-size:10px;color:#8c8795}
+.saved-bookmark{color:#d6b8ff}
+@media(max-width:760px){.saved-grid{grid-template-columns:1fr}.watchlist-count{align-self:flex-start}}
