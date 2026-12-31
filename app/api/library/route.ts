@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   const query = [
     "mediatype:movies",
     '(licenseurl:creativecommons.org/publicdomain/mark/1.0 OR licenseurl:creativecommons.org/publicdomain/zero/1.0 OR licenseurl:creativecommons.org/licenses/by/4.0)',
-    q ? `title:(${q.replace(/[^a-zA-Z0-9\\s.-]/g, " ").trim()})` : "collection:feature_films"
+    q ? `title:(${q.replace(/[^a-zA-Z0-9\s.-]/g, " ").trim()})` : "collection:feature_films"
   ].join(" AND ");
 
   try {
