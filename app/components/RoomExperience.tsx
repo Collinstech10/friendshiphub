@@ -4,16 +4,23 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import RoomCallPanel from "@/app/components/RoomCallPanel";
-import { ArrowLeft, Copy, Film, LockKeyhole, MessageCircle, Play, Send, Share2, Users, Check } from "lucide-react";
+import { ArrowLeft, Copy, Film, LockKeyhole, MessageCircle, Play, Pause, Send, Share2, Users, Maximize, Volume2, RotateCcw } from "lucide-react";
 
 type Room = { id: string; host_id: string; name: string; access: string; status: string; invite_code?: string | null };
 type RoomMessage = { id: string; room_id: string; sender_id: string; body: string; created_at: string };
+
+function formatPlayerTime(value: number) {
+  if (!Number.isFinite(value) || value < 0) return "0:00";
+  const minutes = Math.floor(value / 60);
+  const seconds = Math.floor(value % 60);
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
 
 export default function RoomExperience() {
   const params = useParams<{ id: string }>();
   const roomId = params.id;
   const supabase = useRef(createClient()).current;
-  const video = useRef<HTMLVideoElement>(null);
+  const video = useRef<HTMLVideoElement>(null);\n  const playerShell = useRef<HTMLDivElement>(null);
   const remoteUpdate = useRef(false);
   const [room, setRoom] = useState<Room | null>(null);
   const [userId, setUserId] = useState("");
@@ -21,7 +28,7 @@ export default function RoomExperience() {
   const [messages, setMessages] = useState<RoomMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [source, setSource] = useState("");
-  const [sourceDraft, setSourceDraft] = useState("");
+  const [sourceDraft, setSourceDraft] = useState("");\n  const [playing, setPlaying] = useState(false);\n  const [currentTime, setCurrentTime] = useState(0);\n  const [duration, setDuration] = useState(0);\n  const [videoBusy, setVideoBusy] = useState(false);\n  const [videoError, setVideoError] = useState("");
   const [selectedMovie, setSelectedMovie] = useState<{ title: string; genre: string; year: string; rating: string; image: string; description: string } | null>(null);
   const [inviteCode, setInviteCode] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -152,8 +159,28 @@ export default function RoomExperience() {
           <img src={selectedMovie.image} alt="" />
           <div><small>TONIGHT'S PICK</small><h2>{selectedMovie.title}</h2><p>{selectedMovie.genre} · {selectedMovie.year} · ★ {selectedMovie.rating}</p><span>{selectedMovie.description}</span></div>
         </section>}
-        <div className="real-player">
-          {source ? <video ref={video} src={source} controls playsInline onPlay={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: false, time: video.current.currentTime }); }} onPause={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: true, time: video.current.currentTime }); }} onSeeked={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: video.current.paused, time: video.current.currentTime }); }} /> : <div className="real-player-empty">{selectedMovie && <img src={selectedMovie.image} alt="" />}<Film size={36}/><strong>{selectedMovie ? "Your movie is selected." : "Your movie date starts here."}</strong><span>{isHost ? "Add a video link to sync it with everyone in this room." : "Waiting for the host to choose a video."}</span></div>}
+        <div className="real-player vybora-player" ref={playerShell}>
+          {source ? <>
+            <video ref={video} src={source} playsInline preload="metadata"
+              onLoadedMetadata={() => { setDuration(video.current?.duration || 0); setVideoBusy(false); setVideoError(""); }}
+              onTimeUpdate={() => setCurrentTime(video.current?.currentTime || 0)}
+              onWaiting={() => setVideoBusy(true)} onCanPlay={() => setVideoBusy(false)}
+              onPlaying={() => { setPlaying(true); setVideoBusy(false); }}
+              onPlay={() => { setPlaying(true); if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: false, time: video.current.currentTime }); }}
+              onPause={() => { setPlaying(false); if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: true, time: video.current.currentTime }); }}
+              onSeeked={() => { setCurrentTime(video.current?.currentTime || 0); if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: video.current.paused, time: video.current.currentTime }); }}
+              onError={() => { setVideoBusy(false); setVideoError("This video link could not be played. Try a direct MP4 or WebM URL."); }} />
+            {videoBusy && <div className="vybora-player-loading"><span className="vybora-spinner"/> Loading video…</div>}
+            {videoError && <div className="vybora-player-error">{videoError}</div>}
+            <div className="vybora-player-controls">
+              <button type="button" aria-label={playing ? "Pause" : "Play"} onClick={() => { const el = video.current; if (!el) return; if (el.paused) void el.play().catch(() => setVideoError("Playback was blocked. Tap play again.")); else el.pause(); }}>{playing ? <Pause size={19}/> : <Play size={19}/>}</button>
+              <span className="vybora-time">{formatPlayerTime(currentTime)}</span>
+              <input aria-label="Seek video" type="range" min="0" max={duration || 0} step="0.1" value={Math.min(currentTime, duration || 0)} onChange={e => { const value = Number(e.target.value); if (video.current) { video.current.currentTime = value; setCurrentTime(value); } }} />
+              <span className="vybora-time">{formatPlayerTime(duration)}</span>
+              <button type="button" aria-label="Restart video" onClick={() => { if (video.current) { video.current.currentTime = 0; void video.current.play().catch(() => {}); } }}><RotateCcw size={17}/></button>
+              <button type="button" aria-label="Fullscreen" onClick={() => { if (playerShell.current?.requestFullscreen) void playerShell.current.requestFullscreen(); }}><Maximize size={17}/></button>
+            </div>
+          </> : <div className="real-player-empty">{selectedMovie && <img src={selectedMovie.image} alt="" />}<Film size={36}/><strong>{selectedMovie ? "Your movie is selected." : "Your movie date starts here."}</strong><span>{isHost ? "Add a video link to sync it with everyone in this room." : "Waiting for the host to choose a video."}</span></div>}
         </div>
         {isHost && <form className="room-source-form" onSubmit={setMovieSource}><label>VIDEO SOURCE URL<input value={sourceDraft} onChange={e => setSourceDraft(e.target.value)} placeholder="Paste a direct MP4/WebM link you have permission to use"/></label><button><Play size={15}/> Load for everyone</button></form>}
         <p className="room-source-note">Use a direct video URL you own or are licensed to share. Playback sync is available for compatible browser-playable files; this does not provide a movie catalogue or streaming rights.</p>
