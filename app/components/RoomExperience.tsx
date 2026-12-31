@@ -22,6 +22,7 @@ export default function RoomExperience() {
   const [draft, setDraft] = useState("");
   const [source, setSource] = useState("");
   const [sourceDraft, setSourceDraft] = useState("");
+  const [selectedMovie, setSelectedMovie] = useState<{ title: string; genre: string; year: string; rating: string; image: string; description: string } | null>(null);
   const [inviteCode, setInviteCode] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -48,7 +49,17 @@ export default function RoomExperience() {
   const loadMessages = useCallback(async () => {
     const response = await fetch(`/api/rooms/${roomId}/messages`, { cache: "no-store" });
     const data = await response.json();
-    if (response.ok) setMessages((data.messages ?? []).filter((m: RoomMessage) => !m.body.startsWith("__vybora_event__:")));
+    if (response.ok) {
+      const rows = (data.messages ?? []) as RoomMessage[];
+      for (const item of rows) {
+        if (!item.body.startsWith("__vybora_event__:")) continue;
+        try {
+          const event = JSON.parse(item.body.slice("__vybora_event__:".length));
+          if (event.type === "movie_selected" && event.movie?.title) setSelectedMovie(event.movie);
+        } catch {}
+      }
+      setMessages(rows.filter(item => !item.body.startsWith("__vybora_event__:")));
+    }
   }, [roomId]);
 
   useEffect(() => {
@@ -67,6 +78,7 @@ export default function RoomExperience() {
           try {
             const event = JSON.parse(message.body.slice("__vybora_event__:".length));
             if (event.type === "source" && typeof event.url === "string") setSource(event.url);
+            if (event.type === "movie_selected" && event.movie?.title) setSelectedMovie(event.movie);
             if (event.type === "playback" && video.current) {
               remoteUpdate.current = true;
               if (typeof event.time === "number") video.current.currentTime = event.time;
@@ -136,8 +148,12 @@ export default function RoomExperience() {
           <div className="room-invite-actions"><button type="button" onClick={copyInvite}><Copy size={16}/>{copied ? "Copied!" : "Copy invite link"}</button><a href={`https://wa.me/?text=${encodeURIComponent(shareText + " " + inviteUrl)}`} target="_blank" rel="noreferrer"><MessageCircle size={16}/> Share on WhatsApp</a><button type="button" onClick={() => setInviteOpen(value => !value)}>{inviteOpen ? "Hide invite code" : "Show invite code"}</button></div>
           {inviteOpen && <div className="room-invite-code"><span>ROOM INVITE CODE</span><strong>{room.invite_code || (room.access === "friends" ? "Friends-only room" : "Invite code unavailable")}</strong><small>{room.access === "friends" ? "Friends must sign in and be connected to you on VYBORA." : "Your friend can enter this code after opening the room link."}</small></div>}
         </section>
+        {selectedMovie && <section className="room-selected-film">
+          <img src={selectedMovie.image} alt="" />
+          <div><small>TONIGHT'S PICK</small><h2>{selectedMovie.title}</h2><p>{selectedMovie.genre} · {selectedMovie.year} · ★ {selectedMovie.rating}</p><span>{selectedMovie.description}</span></div>
+        </section>}
         <div className="real-player">
-          {source ? <video ref={video} src={source} controls playsInline onPlay={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: false, time: video.current.currentTime }); }} onPause={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: true, time: video.current.currentTime }); }} onSeeked={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: video.current.paused, time: video.current.currentTime }); }} /> : <div className="real-player-empty"><Film size={36}/><strong>Your movie date starts here.</strong><span>{isHost ? "Add a video link to sync it with everyone in this room." : "Waiting for the host to choose a video."}</span></div>}
+          {source ? <video ref={video} src={source} controls playsInline onPlay={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: false, time: video.current.currentTime }); }} onPause={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: true, time: video.current.currentTime }); }} onSeeked={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: video.current.paused, time: video.current.currentTime }); }} /> : <div className="real-player-empty">{selectedMovie && <img src={selectedMovie.image} alt="" />}<Film size={36}/><strong>{selectedMovie ? "Your movie is selected." : "Your movie date starts here."}</strong><span>{isHost ? "Add a video link to sync it with everyone in this room." : "Waiting for the host to choose a video."}</span></div>}
         </div>
         {isHost && <form className="room-source-form" onSubmit={setMovieSource}><label>VIDEO SOURCE URL<input value={sourceDraft} onChange={e => setSourceDraft(e.target.value)} placeholder="Paste a direct MP4/WebM link you have permission to use"/></label><button><Play size={15}/> Load for everyone</button></form>}
         <p className="room-source-note">Use a direct video URL you own or are licensed to share. Playback sync is available for compatible browser-playable files; this does not provide a movie catalogue or streaming rights.</p>
