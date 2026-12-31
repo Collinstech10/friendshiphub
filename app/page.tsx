@@ -49,10 +49,19 @@ export default function HomePage() {
   };
   const filtered = useMemo(() => movies.filter(m => (m.title + " " + m.genre).toLowerCase().includes(query.toLowerCase())), [query]);
 
-  const startRoom = (movie?: Movie) => {
-    setSelectedMovie(movie ?? movies[0]);
-    setRoomCreated(true);
+  const startRoom = async (_movie?: Movie) => {
+    const response = await fetch("/api/rooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: roomName.trim() || "Movie night", access: roomMode === "Anyone with invite link" ? "invite" : "friends" }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      window.alert(data.error ?? "Could not create your room. Please try again.");
+      return;
+    }
     setShowCreate(false);
+    window.location.assign(`/rooms/${data.room.id}`);
   };
   const sendMessage = () => {
     if (!message.trim()) return;
