@@ -231,3 +231,50 @@ button:active{transform:scale(.98)}
 
 /* Movie discovery refinement */
 .genre-filters{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 15px;scrollbar-width:none}.genre-filters::-webkit-scrollbar{display:none}.genre-chip{flex:0 0 auto;border:1px solid var(--line-strong);border-radius:999px;background:#15121d;color:#bcb3c9;padding:9px 15px;font-size:10px;font-weight:700}.genre-chip.active{background:linear-gradient(110deg,#c5a9ff,#ef9bcf);border-color:transparent;color:#21152c}.movie-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:19px}.poster{width:100%;aspect-ratio:2/3;min-height:0;background-size:cover;background-position:center;position:relative;display:block;overflow:hidden}.poster:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(0deg,rgba(5,4,9,.78),transparent);pointer-events:none}.poster-rating,.poster-play,.poster-number{z-index:1}.poster-play{opacity:0;transform:translateY(7px);transition:opacity .2s,transform .2s}.poster:hover .poster-play,.poster:focus-visible .poster-play{opacity:1;transform:translateY(0)}.movie-card-info{min-height:58px;align-items:flex-start}.movie-card-info>div{min-width:0}.movie-card-info strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:760px){.movie-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.genre-filters{margin-right:-16px;padding-right:16px}.poster-play{opacity:1;transform:none}.poster{border-radius:13px}}@media(min-width:761px) and (max-width:1100px){.movie-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Selected film context inside a real watch party */
+.room-selected-film {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px solid rgba(205, 151, 255, .18);
+  border-radius: 18px;
+  background: linear-gradient(115deg, rgba(108, 58, 145, .18), rgba(24, 20, 34, .72));
+}
+.room-selected-film img {
+  width: 76px;
+  height: 104px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border-radius: 11px;
+}
+.room-selected-film small {
+  display: block;
+  margin-bottom: 6px;
+  color: #c99bff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.room-selected-film h2 { margin: 0 0 5px; font-size: clamp(18px, 2.5vw, 24px); }
+.room-selected-film p { margin: 0 0 7px; color: #c9bfd3; font-size: 12px; }
+.room-selected-film span { color: #9f95aa; font-size: 12px; line-height: 1.5; }
+.real-player-empty { position: relative; overflow: hidden; }
+.real-player-empty > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .2;
+  filter: blur(2px);
+}
+.real-player-empty > :not(img) { position: relative; z-index: 1; }
+@media (max-width: 560px) {
+  .room-selected-film { gap: 12px; padding: 11px; }
+  .room-selected-film img { width: 62px; height: 86px; }
+  .room-selected-film span { display: none; }
+}
