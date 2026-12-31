@@ -34,3 +34,5 @@
 .auth-alert.success{background:#2b755022;border:1px solid #72c99a55;color:#a8e2bf}
 .auth-terms{display:block;color:#6f6a77;font-size:9px;line-height:1.6;margin-top:17px;text-align:center}
 @media(max-width:760px){.auth-shell{grid-template-columns:1fr}.auth-art{min-height:245px;padding:23px 22px 20px}.auth-art-copy{margin:27px 0 0}.auth-art-copy h1{font-size:36px;letter-spacing:-1.8px;margin:13px 0 7px}.auth-art-copy p{font-size:10px;margin:0}.auth-orbit,.auth-art-foot{display:none}.auth-form-wrap{padding:30px 22px 45px;align-items:start}.auth-form h2{font-size:26px}}
+
+.forgot-password{display:block;margin:0 0 8px auto;padding:4px 0;border:0;background:transparent;color:#c7a5f5;font-size:10px;font-weight:700}.forgot-password:disabled{opacity:.6}
