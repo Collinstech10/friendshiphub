@@ -1,12 +1,12 @@
 "use client";
 
 import "./auth.css";
-import { FormEvent, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound, Sparkles } from "lucide-react";
 
-export default function AuthPage() {
+function AuthPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
@@ -106,4 +106,9 @@ export default function AuthPage() {
       </section>
     </main>
   );
+}
+
+
+export default function AuthPage() {
+  return <Suspense fallback={<main className="auth-shell"><div className="auth-form-wrap"><p>Loading VYBORA…</p></div></main>}><AuthPageInner /></Suspense>;
 }
