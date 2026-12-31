@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import CommunityPanel from "@/app/components/CommunityPanel";
+import WatchlistPanel from "@/app/components/WatchlistPanel";
 import {
   Bell, Bookmark, Clapperboard, Compass, Crown, Film, Gamepad2, Headphones,
   Heart, Home, MessageCircle, Mic2, MoreHorizontal, Play, Plus, Search,
