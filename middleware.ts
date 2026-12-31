@@ -23,7 +23,7 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   const isAuthRoute = request.nextUrl.pathname.startsWith("/auth");
 
-  if (!user && !isAuthRoute) {
+  if (!user && !isAuthRoute && !request.nextUrl.pathname.startsWith("/api/")) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth";
     url.searchParams.set("next", request.nextUrl.pathname);
