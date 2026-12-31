@@ -400,3 +400,27 @@ button:active{transform:scale(.98)}
 .explicit-tag{display:inline-block;margin-left:7px;padding:2px 4px;border:1px solid #85758f;border-radius:3px;font-size:8px;color:#c9b6d8}
 @media(max-width:900px){.api-movie-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.api-movie-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.api-section-heading h2{font-size:20px}.api-search{height:50px}.api-movie-poster{border-radius:13px}.api-watch-button{font-size:10px}}
+
+
+/* Regional watch-provider panel */
+.room-watch-providers{margin:18px 0;padding:18px;border:1px solid rgba(207,165,255,.2);border-radius:20px;background:linear-gradient(135deg,rgba(42,29,57,.72),rgba(17,15,23,.96))}
+.room-watch-providers-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.room-watch-providers-head small{font-size:9px;letter-spacing:1.4px;color:#d4a8f5;font-weight:800}
+.room-watch-providers-head h3{margin:6px 0 0;font-size:18px}
+.room-watch-providers-head>span{font-size:9px;color:#c4a5df;border:1px solid rgba(207,165,255,.2);padding:6px 8px;border-radius:20px}
+.room-provider-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.room-provider-list>a{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border-radius:13px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);color:#f7efff;text-decoration:none}
+.room-provider-list>a>img,.room-provider-placeholder{width:38px;height:38px;flex:0 0 38px;border-radius:9px;object-fit:cover}
+.room-provider-placeholder{display:grid;place-items:center;background:#382544;color:#e6caff;font-weight:800}
+.room-provider-list>a>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.room-provider-list strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room-provider-list small{font-size:10px;color:#b8a9c6}
+.room-provider-list>a>svg{color:#d6b0f5;flex:0 0 auto}
+.room-provider-state{margin:0;padding:14px;border-radius:12px;background:rgba(255,255,255,.035);font-size:12px;line-height:1.6;color:#c4b9ce}
+.room-provider-more{display:inline-flex;align-items:center;gap:6px;margin-top:12px;color:#d9b2ff;font-size:11px}
+.room-provider-disclaimer{margin:13px 0 0;color:#91879c;font-size:10px;line-height:1.6}
+.room-own-source{margin:12px 0 18px;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px 14px}
+.room-own-source summary{cursor:pointer;color:#bca5d0;font-size:11px;font-weight:700}
+.room-own-source .room-source-form{margin-top:12px}
+.room-own-source .room-source-note{font-size:10px;color:#92899d;line-height:1.5}
+@media(max-width:560px){.room-watch-providers{padding:14px}.room-provider-list{grid-template-columns:1fr}.room-watch-providers-head h3{font-size:16px}}
