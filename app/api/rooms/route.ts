@@ -5,9 +5,12 @@ export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const { data, error } = await supabase.from("rooms").select("id,host_id,name,access,invite_code,status,created_at").eq("status", "open").order("created_at", { ascending: false }).limit(30);
+  const { data, error } = await supabase.from("rooms").select("id,host_id,name,access,status,created_at,invite_code").eq("status", "open").order("created_at", { ascending: false }).limit(30);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ rooms: data });
+  const rooms = (data ?? []).map(({ invite_code, ...room }) => ({
+    ...room, invite_code: room.host_id === user.id ? invite_code : null
+  }));
+  return NextResponse.json({ rooms });
 }
 
 export async function POST(request: Request) {
