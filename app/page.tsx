@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import CommunityPanel from "@/app/components/CommunityPanel";
 import WatchlistPanel from "@/app/components/WatchlistPanel";
+import ExplorePages from "@/app/components/ExplorePages";
 import {
   Bell, Bookmark, Clapperboard, Compass, Crown, Film, Gamepad2, Headphones,
   Heart, Home, MessageCircle, Mic2, MoreHorizontal, Play, Plus, Search,
@@ -131,6 +132,8 @@ export default function HomePage() {
           <WatchlistPanel />
         ) : active === "Friends" || active === "Messages" || active === "Rooms" ? (
           <CommunityPanel section={active as "Friends" | "Messages" | "Rooms"} onNavigate={setActive} />
+        ) : active === "Games" || active === "Music" || active === "Hangouts" || active === "Premium" ? (
+          <ExplorePages section={active} onCreateRoom={() => { setSelectedMovie(null); setShowCreate(true); }} />
         ) : (
           <div className="content">
             <section className="welcome-row"><div><div className="eyebrow">THURSDAY, YOUR KIND OF NIGHT</div><h1>Good things are better <em>together.</em></h1><p>Your people are here. What are we doing?</p></div><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/> Create a room</button></section>
