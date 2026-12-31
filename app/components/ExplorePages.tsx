@@ -79,7 +79,7 @@ export default function ExplorePages({ section, onCreateRoom, onSelectMovie }: P
               <span className="api-rating">★ {movie.rating?.toFixed(1) ?? "—"}</span><span className="api-poster-play"><ArrowRight size={17}/></span><strong>{movie.title}</strong>
             </button>
             <div className="api-movie-meta"><span>{movie.year || "Release date TBA"}</span><small>{movie.genres.slice(0,2).join(" · ")}</small></div>
-            <button className="api-watch-button" onClick={() => onSelectMovie({title:movie.title,genre:movie.genres.join(" · ") || "Movie",year:movie.year,rating:movie.rating?.toFixed(1) ?? "N/A",image:image ?? "",description:movie.description})}>Create watch room <ArrowRight size={14}/></button>
+            <button className="api-watch-button" onClick={() => onSelectMovie({id:movie.id,title:movie.title,genre:movie.genres.join(" · ") || "Movie",year:movie.year,rating:movie.rating?.toFixed(1) ?? "N/A",image:image ?? "",description:movie.description})}>Create watch room <ArrowRight size={14}/></button>
           </article>;
         })}</div> : !movieLoading && <div className="api-state"><Film/><strong>No movies found</strong><p>Try another title or clear your search.</p></div>}
         <p className="api-attribution">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
