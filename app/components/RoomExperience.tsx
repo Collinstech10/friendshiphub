@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import RoomCallPanel from "@/app/components/RoomCallPanel";
-import { ArrowLeft, Copy, Film, LockKeyhole, MessageCircle, Play, Send, Users, Volume2 } from "lucide-react";
+import { ArrowLeft, Copy, Film, LockKeyhole, MessageCircle, Play, Send, Share2, Users, Check } from "lucide-react";
 
-type Room = { id: string; host_id: string; name: string; access: string; status: string };
+type Room = { id: string; host_id: string; name: string; access: string; status: string; invite_code?: string | null };
 type RoomMessage = { id: string; room_id: string; sender_id: string; body: string; created_at: string };
 
 export default function RoomExperience() {
@@ -23,31 +23,40 @@ export default function RoomExperience() {
   const [source, setSource] = useState("");
   const [sourceDraft, setSourceDraft] = useState("");
   const [inviteCode, setInviteCode] = useState("");
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [needsJoin, setNeedsJoin] = useState(false);
   const [joinAccess, setJoinAccess] = useState("unknown");
   const [joinName, setJoinName] = useState("this room");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const roomUrl = typeof window !== "undefined" ? window.location.href.split("?")[0] : "";
+  const inviteUrl = roomUrl && room?.invite_code ? `${roomUrl}?invite=${encodeURIComponent(room.invite_code)}` : roomUrl;
+  const shareText = room ? `Join me in "${room.name}" on VYBORA 🍿` : "Join my VYBORA movie room 🍿";
+
   const loadRoom = useCallback(async () => {
     const response = await fetch(`/api/rooms/${roomId}`, { cache: "no-store" });
     const data = await response.json();
     if (response.ok) {
       setRoom(data.room); setMembers(data.members ?? []); setUserId(data.user_id); setNeedsJoin(false);
-    } else if (response.status === 403) { setNeedsJoin(true); setJoinAccess(data.access ?? "invite"); setJoinName(data.room_name ?? "this room"); }
-    else setError(data.error ?? "Could not open this room.");
+    } else if (response.status === 403) {
+      setNeedsJoin(true); setJoinAccess(data.access ?? "invite"); setJoinName(data.room_name ?? "this room");
+    } else setError(data.error ?? "Could not open this room.");
   }, [roomId]);
 
   const loadMessages = useCallback(async () => {
     const response = await fetch(`/api/rooms/${roomId}/messages`, { cache: "no-store" });
     const data = await response.json();
-    if (response.ok) {
-      const visible = (data.messages ?? []).filter((m: RoomMessage) => !m.body.startsWith("__vybora_event__:"));
-      setMessages(visible);
-    }
+    if (response.ok) setMessages((data.messages ?? []).filter((m: RoomMessage) => !m.body.startsWith("__vybora_event__:")));
   }, [roomId]);
 
-  useEffect(() => { void loadRoom(); }, [loadRoom]);
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("invite");
+    if (code) setInviteCode(code.toUpperCase());
+    void loadRoom();
+  }, [loadRoom]);
+
   useEffect(() => {
     if (!room) return;
     void loadMessages();
@@ -65,20 +74,22 @@ export default function RoomExperience() {
               else void video.current.play().catch(() => {});
               window.setTimeout(() => { remoteUpdate.current = false; }, 500);
             }
+            if (event.type === "member_joined") void loadRoom();
           } catch {}
           return;
         }
         setMessages(current => current.some(item => item.id === message.id) ? current : [...current, message]);
       }).subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, [room, roomId, loadMessages, supabase]);
+    const refresh = window.setInterval(() => { void loadRoom(); }, 12000);
+    return () => { window.clearInterval(refresh); void supabase.removeChannel(channel); };
+  }, [room, roomId, loadMessages, loadRoom, supabase]);
 
   async function joinRoom(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
-    const response = await fetch(`/api/rooms/${roomId}/join`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invite_code: inviteCode || null }) });
+    const response = await fetch(`/api/rooms/${roomId}/join`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invite_code: inviteCode.trim() || null }) });
     const data = await response.json(); setBusy(false);
     if (!response.ok) setError(data.error ?? "Could not join room.");
-    else await loadRoom();
+    else { await loadRoom(); }
   }
 
   async function sendChat(event: React.FormEvent) {
@@ -95,6 +106,14 @@ export default function RoomExperience() {
     await fetch(`/api/rooms/${roomId}/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body: "__vybora_event__:" + JSON.stringify(payload) }) });
   }
 
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch { setError("Copy was blocked by your browser. Use the WhatsApp share option instead."); }
+  }
+
   async function setMovieSource(event: React.FormEvent) {
     event.preventDefault();
     const url = sourceDraft.trim();
@@ -104,7 +123,7 @@ export default function RoomExperience() {
   }
 
   const isHost = room?.host_id === userId;
-  if (needsJoin) return <main className="room-experience"><section className="room-gate"><LockKeyhole size={28}/><h1>Join {joinName}</h1><p>{joinAccess === "friends" ? "This room is for friends. Join to enter the movie date." : joinAccess === "invite" ? "Enter the invite code shared by the host." : "If the host shared an invite code, enter it. For friends-only rooms, leave it blank."}</p><form onSubmit={joinRoom}>{joinAccess !== "friends" && <input value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} placeholder="INVITE CODE (IF REQUIRED)" autoCapitalize="characters" required={joinAccess === "invite"}/>}<button disabled={busy || (joinAccess === "invite" && !inviteCode.trim())}>{busy ? "Joining…" : "Join room"}</button></form>{error && <p className="room-error">{error}</p>}</section></main>;
+  if (needsJoin) return <main className="room-experience"><section className="room-gate"><LockKeyhole size={28}/><h1>Join {joinName}</h1><p>{joinAccess === "friends" ? "This room is for friends. Join to enter the movie date." : joinAccess === "invite" ? "Enter the invite code shared by the host. If you opened an invite link, the code is already filled in." : "If the host shared an invite code, enter it. For friends-only rooms, leave it blank."}</p><form onSubmit={joinRoom}>{joinAccess !== "friends" && <input value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} placeholder="INVITE CODE" autoCapitalize="characters" required={joinAccess === "invite"}/>}<button disabled={busy || (joinAccess === "invite" && !inviteCode.trim())}>{busy ? "Joining…" : "Join room"}</button></form>{error && <p className="room-error">{error}</p>}</section></main>;
   if (!room) return <main className="room-experience"><p>{error || "Opening your room…"}</p></main>;
 
   return <main className="room-experience">
@@ -112,6 +131,11 @@ export default function RoomExperience() {
     <div className="room-experience-grid">
       <section className="room-player-area">
         <div className="room-experience-title"><div><small>YOUR PEOPLE · MOVIE DATE</small><h1>{room.name}</h1><p>One screen, one moment, together.</p></div><span className="room-role">{isHost ? "HOST" : "GUEST"}</span></div>
+        <section className="room-invite-card">
+          <div className="room-invite-heading"><div><span className="room-invite-icon"><Share2 size={18}/></span><div><strong>Bring your people</strong><small>Share this room so your friends can join.</small></div></div><span className="room-invite-count"><Users size={14}/> {members.length} here</span></div>
+          <div className="room-invite-actions"><button type="button" onClick={copyInvite}><Copy size={16}/>{copied ? "Copied!" : "Copy invite link"}</button><a href={`https://wa.me/?text=${encodeURIComponent(shareText + " " + inviteUrl)}`} target="_blank" rel="noreferrer"><MessageCircle size={16}/> Share on WhatsApp</a><button type="button" onClick={() => setInviteOpen(value => !value)}>{inviteOpen ? "Hide invite code" : "Show invite code"}</button></div>
+          {inviteOpen && <div className="room-invite-code"><span>ROOM INVITE CODE</span><strong>{room.invite_code || (room.access === "friends" ? "Friends-only room" : "Invite code unavailable")}</strong><small>{room.access === "friends" ? "Friends must sign in and be connected to you on VYBORA." : "Your friend can enter this code after opening the room link."}</small></div>}
+        </section>
         <div className="real-player">
           {source ? <video ref={video} src={source} controls playsInline onPlay={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: false, time: video.current.currentTime }); }} onPause={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: true, time: video.current.currentTime }); }} onSeeked={() => { if (!remoteUpdate.current && video.current) void broadcast({ type: "playback", paused: video.current.paused, time: video.current.currentTime }); }} /> : <div className="real-player-empty"><Film size={36}/><strong>Your movie date starts here.</strong><span>{isHost ? "Add a video link to sync it with everyone in this room." : "Waiting for the host to choose a video."}</span></div>}
         </div>
