@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Gamepad2, Headphones, Video, Crown, Sparkles, Users, Music2, Dice5, MessageCircle, ShieldCheck, Search, ExternalLink, LoaderCircle, Film } from "lucide-react";
+import { ArrowRight, Gamepad2, Headphones, Video, Crown, Sparkles, Users, Music2, Dice5, MessageCircle, ShieldCheck, Search, ExternalLink, LoaderCircle, Film, Play } from "lucide-react";
 
 type MovieResult = {
   id: number; title: string; description: string; poster: string | null;
